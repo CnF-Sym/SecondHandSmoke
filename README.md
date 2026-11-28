@@ -899,3 +899,7 @@ There is none — see sections 15 and 16 of the licence. This software's whole
 purpose is to tell you when your footage is safe, and it is built to be
 conservative about that, but you are the one responsible for your media. Keep
 your originals until the show is delivered.
+
+## Where things live (standard: GYST/Docs/Program Standards.md)
+
+**Outside CnF-Libraries-Installs:** nothing it keeps. It holds no keys or secrets. `db.py` moves data from the old `~/SecondHandSmoke` folder into the library on first use; that folder is gone now.
