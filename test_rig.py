@@ -1308,6 +1308,18 @@ sample_copy = db.q1(
 )
 before_gate = reports.card_status(cam_id)
 check("card reads safe before its on-disk copy is touched", before_gate["safe"], before_gate)
+sample_root = db.q1("SELECT path FROM destinations WHERE id=?",
+                    (sample_copy["destination_id"],))["path"]
+moved_root = sample_root + "-temporarily-renamed"
+os.rename(sample_root, moved_root)
+try:
+    missing_gate = reports.card_status(cam_id)
+    check("a missing destination folder cannot count toward clearance",
+          not missing_gate["safe"] and missing_gate["live_issues"], missing_gate)
+finally:
+    os.rename(moved_root, sample_root)
+check("restoring the recorded destination path restores eligibility",
+      reports.card_status(cam_id)["safe"])
 with open(sample_copy["dest_path"], "r+b") as fh:
     fh.truncate(max(0, sample_file["size"] - 100))
 # The DB row still says 'verified' — nothing has re-read the drive yet. The

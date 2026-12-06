@@ -1,5 +1,13 @@
 # Second Hand Smoke 0.4.1 — public beta
 
+## Unreleased format-clearance fix
+
+A missing or unreachable destination no longer qualifies for format clearance.
+The previous check treated a missing folder like an unplugged drive, so renaming
+or removing that folder could leave the card cleared. The gate retains historical
+verification and requires copies at reachable recorded paths to clear. Its
+presence and size check complements the separate checksum re-read operation.
+
 **Download** `SecondHandSmoke-0.4.1.dmg` below, open it, and drag Second Hand
 Smoke to Applications. Signed and notarized, so it opens like any other Mac app.
 

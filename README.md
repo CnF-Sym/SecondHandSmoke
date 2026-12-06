@@ -113,6 +113,11 @@ These are the rules the code actually enforces, not aspirations:
    drive their backing file sits on, so two images on one SSD — or an image
    and the drive holding it — collapse to a single identity. The format gate
    counts distinct physical drives, not destination entries.
+   For format clearance, the recorded destination folders must be reachable
+   and the verified files must still be present at their verified sizes.
+   Reconnect unavailable destinations and check their paths before formatting.
+   The historical verification remains in the catalog. Use **Re-read drives**
+   for a fresh checksum.
 4. **Interruption is safe.** Files are written to `.partial` and only renamed
    into place after a full write and `fsync`. Yank a drive mid-copy and restart —
    it resumes and re-verifies rather than starting over.
