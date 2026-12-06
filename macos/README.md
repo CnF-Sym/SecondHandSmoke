@@ -37,7 +37,7 @@ Three details worth knowing, because each is a bug that was going to happen:
 On an Apple Silicon Mac running macOS 13 or newer:
 
 1. Install the Xcode Command Line Tools: `xcode-select --install`.
-2. Double-click **Release Second Hand Smoke.command** in the project folder
+2. Double-click **Build Second Hand Smoke.command** in the project folder
    (with `CNF_SKIP_RELEASE=1` set for an unsigned local build).
 3. Open `dist/Second Hand Smoke.app`.
 
@@ -50,7 +50,7 @@ The first open still needs **right-click → Open**, once.
 
 ## Release build
 
-1. Double-click **Release Second Hand Smoke.command**. It builds the app, then
+1. Double-click **Build Second Hand Smoke.command**. It builds the app, then
    finds the shared `release.command` in this folder or a parent folder and
    runs it to sign, notarize and staple the app. The shared script expects a
    Developer ID Application certificate and a `cnf-notary` keychain profile.

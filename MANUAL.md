@@ -254,7 +254,7 @@ Emails.command` and its history backups, and `_BETA_FIXES_FOR_CHATGPT.md`.
 **The application.** Open the DMG, drag Second Hand Smoke to Applications,
 double-click. Python, Flask, xxhash, NumPy and Pillow are all inside the bundle;
 nothing is installed on the machine and there is no first-launch build step.
-For a release, run **Release Second Hand Smoke.command**. It builds, signs,
+For a release, run **Build Second Hand Smoke.command**. It builds, signs,
 notarizes and staples the app, then packages it, signs and notarizes the image,
 and writes the checksum after stapling. The DMG lands in `Releases/`. The full setup is in [`macos/README.md`](macos/README.md).
 
