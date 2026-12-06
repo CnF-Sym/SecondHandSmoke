@@ -1154,7 +1154,7 @@ function renderCards(cards, dayId) {
             (y.waveform ? ` · ${y.waveform} waveform` : "")
           : " · sync not run")
       : "";
-    const canProxy = ["camera", "mixed"].includes(c.kind) && p.total && g.safe && p.available;
+    const canProxy = ["camera", "mixed"].includes(c.kind) && p.total && (g.safe || g.originals_verified) && p.available;
     const canAnalyze = c.mounted || g.safe;
     return `
     <div class="slate">
@@ -1178,10 +1178,10 @@ function renderCards(cards, dayId) {
         <button class="btn sm ghost" onclick="offload(${c.id},'verify')">Re-read drives</button>
         <button class="btn sm ghost" onclick="analyze(${c.id})" ${canAnalyze ? "" : 'disabled title="Mount the card or verify its destination copies first."'}>Read metadata</button>
         ${p.total ? `<button class="btn sm proxy" onclick="buildProxies(${c.id},false)"
-          ${canProxy ? "" : `disabled title="${g.safe ? "Proxy tools are unavailable." : "The card must clear verification first."}"`}>${p.ready === p.total ? "Check proxies" : "Build proxies"}</button>` : ""}
+          ${canProxy ? "" : `disabled title="${(g.safe || g.originals_verified) ? "Proxy tools are unavailable." : "The card must clear verification first."}"`}>${p.ready === p.total ? "Check proxies" : "Build proxies"}</button>` : ""}
         ${p.ready ? `<button class="btn sm ghost" onclick="buildProxies(${c.id},true)"
-          ${canProxy ? "" : `disabled title="${g.safe ? "Proxy tools are unavailable." : "The card must clear verification first."}"`}>Rebuild proxies</button>` : ""}
-        <button class="btn sm ghost" onclick="manifest(${c.id})" ${g.safe ? "" : 'disabled title="The card must clear verification first."'}>Write manifest</button>
+          ${canProxy ? "" : `disabled title="${(g.safe || g.originals_verified) ? "Proxy tools are unavailable." : "The card must clear verification first."}"`}>Rebuild proxies</button>` : ""}
+        <button class="btn sm ghost" onclick="manifest(${c.id})" ${(g.safe || g.originals_verified) ? "" : 'disabled title="The card must clear verification first."'}>Write manifest</button>
         <button class="btn sm ghost" onclick="openReport(${dayId})">Day report</button>
         <span class="count">${g.verified} / ${g.total} verified</span>
       </div>

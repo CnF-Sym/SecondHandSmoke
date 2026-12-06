@@ -237,13 +237,16 @@ def preflight(day_id, rebuild=False):
     links_by_camera = {row["file_id"]: _sound_links(row["file_id"], primary["id"])
                        for row in cameras}
 
-    # A handoff is downstream of the verified-copy gate for every source it uses.
+    # A handoff needs every source card's originals verified on enough separate
+    # drives. It does not need the format gate: a drive put away after wrap is
+    # normal, nothing here destroys media, and each file this reads is checked
+    # on disk below before it is used.
     import reports
     for card_id in _relevant_cards(cameras, links_by_camera):
-        gate = reports.card_status(card_id)
-        if not gate["safe"]:
+        originals = reports.originals_status(card_id)
+        if not originals["ok"]:
             card = db.q1("SELECT roll,label FROM cards WHERE id=?", (card_id,))
-            return f"Handoff waits for verified {card['roll'] or card['label']}: {gate['reason']}"
+            return f"Handoff waits for verified {card['roll'] or card['label']}: {originals['reason']}"
 
     total_seconds = 0.0
     for row in cameras:

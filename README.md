@@ -117,7 +117,9 @@ These are the rules the code actually enforces, not aspirations:
    and the verified files must still be present at their verified sizes.
    Reconnect unavailable destinations and check their paths before formatting.
    The historical verification remains in the catalog. Use **Re-read drives**
-   for a fresh checksum.
+   for a fresh checksum. Proxies, the editorial handoff and manifests only need
+   the originals to have been verified, so a backup drive that's gone home
+   doesn't block them; each checks the file it reads before reading it.
 4. **Interruption is safe.** Files are written to `.partial` and only renamed
    into place after a full write and `fsync`. Yank a drive mid-copy and restart —
    it resumes and re-verifies rather than starting over.

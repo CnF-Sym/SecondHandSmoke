@@ -3,7 +3,7 @@
 
 *A CnF Works Project*
 
-Version 0.4.1 — read from the `VERSION` file at the repository root.
+Version 0.4.2 — read from the `VERSION` file at the repository root.
 `version.py` and the macOS build scripts both read that one file, so the
 number in the manual, in the app's Info.plist and in every MHL `<tool>`
 field cannot drift apart.
@@ -142,6 +142,7 @@ purpose. The gate therefore has three answers, not two:
 |---|---|---|
 | `SAFE TO FORMAT` | green | Every file on the card is verified on 2+ physical drives |
 | `CLEARED WITH EXCLUSIONS — n file(s) were not copied` | amber | Everything that was meant to be copied is verified; n files were deliberately skipped and are named |
+| `DO NOT FORMAT — verified earlier, drive not connected now` | amber | The card was verified on 2+ drives, but at least one of them isn't connected now. Still a hard no for formatting; reconnect the drive to clear it |
 | `DO NOT FORMAT` | red | Something is missing, short of copies, or changed since verification |
 
 The amber verdict never reads as the green one anywhere: `reports.gate_stamp()`
@@ -495,10 +496,26 @@ drives**, and:
 
 - no job is currently running on it, and the last one did not fail or cancel
 - there are no zero-byte files on the card
-- every verified copy that is on a currently-connected drive is still present at
-  the size it was verified at
+- every verified copy that counts toward the total is on a destination that is
+  connected now, and still present at the size it was verified at
+
+A destination folder that isn't there can't be told apart from a renamed or
+deleted folder, so it never counts toward formatting. Reconnect the drive (and
+check its path) to clear the card. The historical verification stays in the
+catalog either way.
 
 Anything less gives **DO NOT FORMAT** with the reason and the list of short files.
+
+### Originals verified (proxies, handoff, manifests)
+
+Proxies, the editorial handoff and manifest writing don't destroy anything, so
+they don't use the format gate. They use `originals_status()`: every file was
+verified on enough separate drives at some point, and nothing has since been
+found missing or changed on a drive that is connected now. A backup drive that
+went home after wrap doesn't stop you building proxies or the handoff the next
+day from the primary. Each of those steps still checks the exact file it reads
+before it reads it, and manifests are only written to destinations that are
+connected.
 
 ---
 
@@ -1062,11 +1079,12 @@ the HTML report. `pdfreport.py` renders the same structure. Nothing after
 
 | Function | Purpose |
 |---|---|
-| `card_status(card_id)` | **The format gate.** Live, authoritative |
+| `card_status(card_id)` | **The format gate.** Live, authoritative. Also carries `originals_verified`, `offline` and `verified_earlier` |
+| `originals_status(card_id)` | Originals verified on enough drives, counting drives that are offline now. Used by proxies, the handoff and manifests. Never decides formatting |
 | `card_status_cached(card_id)` | Display-only, 4-second TTL. Never used for a decision |
 | `invalidate_gate_cache(card_id=None)` | Drop cached answers |
 | `_device_map(card_id)` | Destination id → physical drive identity |
-| `_live_gap(f, dest_path, dest_root)` | Is this verified copy still on a connected drive at the right size? |
+| `_live_gap(f, dest_path, dest_root)` | `(kind, message)` for a verified copy: `offline`, `missing`, `changed`, `unrecorded`, or `(None, None)` when it checks out |
 | `manifest_data(card_id, destination_id)` | The facts both manifest formats are rendered from |
 | `write_manifests(card_id, destination_id)` | Writes every format this day's checksum can be named in |
 | `write_mhl(card_id, destination_id)` | Renders ASC MHL 1.1, or `None` if 1.1 cannot name the digest |
