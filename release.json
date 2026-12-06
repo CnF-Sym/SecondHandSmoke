@@ -18,12 +18,13 @@
       "say": "Publish needs release-notes/RELEASE_NOTES_v{version}.md"
     }
   ],
-  "release": {
-    "command": "Release Second Hand Smoke.command",
+  "check": "Check Second Hand Smoke.command",
+  "build": {
+    "command": "Build Second Hand Smoke.command",
     "output": "Releases/SecondHandSmoke-{version}.dmg"
   },
-  "publish": {
-    "command": "Publish GitHub Release.command",
+  "release": {
+    "command": "Release Second Hand Smoke.command",
     "github": "CnF-Sym/SecondHandSmoke",
     "tag": "v{version}",
     "asset": "SecondHandSmoke-{version}.dmg"

@@ -1748,7 +1748,7 @@ check("the DMG is signed, notarized and stapled before the single basename-only 
       < dmg_source.index('shasum -a 256 "$NAME"'))
 release_checks = Path("macos/verify_release_app.sh").read_text()
 check("the build and DMG both check final runtime entitlements on nested code and the app",
-      "verify_release_app.sh" in Path("Release Second Hand Smoke.command").read_text()
+      "verify_release_app.sh" in Path("Build Second Hand Smoke.command").read_text()
       and "SecondHandSmoke-server" in release_checks and "Contents/MacOS/SecondHandSmoke" in release_checks
       and all(token in release_checks for token in ("*.so", "*.dylib", 'verify "$APP"',
           "disable-library-validation", "allow-dyld-environment-variables", "stapler validate")))

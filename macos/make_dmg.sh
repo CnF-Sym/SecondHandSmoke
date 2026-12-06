@@ -1,6 +1,6 @@
 #!/bin/bash
 # Packages the existing signed app into Releases/. Run by
-# "Release Second Hand Smoke.command" after the app is signed.
+# "Build Second Hand Smoke.command" after the app is signed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

@@ -207,7 +207,7 @@ page — so a web page open in another tab cannot reach in and stop an offload.
 Install the Xcode Command Line Tools, then double-click **Release Second Hand
 Smoke.command**. It builds, signs, notarizes and staples the app, then packages
 it into a DMG that is signed, notarized and stapled before its checksum is
-written. Both land in `Releases/`. **Publish GitHub Release.command** uploads
+written. Both land in `Releases/`. **Release Second Hand Smoke.command** uploads
 them. See the signing setup in [`macos/README.md`](macos/README.md).
 
 ### Environment variables
@@ -831,8 +831,8 @@ out of scope.
 | `index.html`, `app.js`, `app.css` | Offline web UI |
 | `requirements.txt` | Locked major versions for Python dependencies |
 | `Run Second Hand Smoke.command` | Double-clickable launcher, for running from source |
-| `Release Second Hand Smoke.command` | Builds, signs and notarizes the app, then makes the notarized DMG in `Releases/` |
-| `Publish GitHub Release.command` | Uploads the DMG in `Releases/` as a GitHub release |
+| `Build Second Hand Smoke.command` | Builds, signs and notarizes the app, then makes the notarized DMG in `Releases/` |
+| `Release Second Hand Smoke.command` | Uploads the DMG in `Releases/` as a GitHub release |
 | `push.command` | Double-clickable git commit and push |
 | `ROADMAP.md` | Where this is going, and what it will never do |
 | `assets/` | The wordmark and application icon |
