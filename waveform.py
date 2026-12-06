@@ -80,7 +80,7 @@ def capability(recheck=False):
             pass
     FFMPEG = toolpaths.ffmpeg()
     if np is None:
-        _capability = (False, "NumPy is not installed; run start.command while online once")
+        _capability = (False, "NumPy is not installed; run 'Run Second Hand Smoke.command' while online once")
         return _capability
     if not FFMPEG:
         _capability = (False, "ffmpeg is not installed")

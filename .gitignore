@@ -1,6 +1,6 @@
 # Second Hand Smoke — things that never belong in the repo
 
-# Private Python environment created by start.command
+# Private Python environment created by "Run Second Hand Smoke.command"
 .venv/
 venv/
 __pycache__/
@@ -50,3 +50,7 @@ _BETA_FIXES_FOR_CHATGPT.md
 _BETA_FIX_REPORT.md
 _history-backup-*.bundle
 Hide Old Commit Emails.command
+
+# Finished release files (made by Release Second Hand Smoke.command) and things set aside to delete
+Releases/
+_to_delete/

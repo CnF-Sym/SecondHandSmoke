@@ -15,7 +15,7 @@
 
 """Entry point for the server inside the macOS application bundle.
 
-`start.command` runs `app.py` directly and always will — that path is how this
+`Run Second Hand Smoke.command` runs `app.py` directly and always will — that path is how this
 gets developed and how anyone can run it from source. This module is the same
 server with the three things a bundled child process needs that a Terminal
 session gets for free:

@@ -37,7 +37,8 @@ Three details worth knowing, because each is a bug that was going to happen:
 On an Apple Silicon Mac running macOS 13 or newer:
 
 1. Install the Xcode Command Line Tools: `xcode-select --install`.
-2. Double-click **Build Second Hand Smoke.command** in the project folder.
+2. Double-click **Release Second Hand Smoke.command** in the project folder
+   (with `CNF_SKIP_RELEASE=1` set for an unsigned local build).
 3. Open `dist/Second Hand Smoke.app`.
 
 The build makes its own `macos/.build-venv`, so a failed build can never damage
@@ -49,7 +50,7 @@ The first open still needs **right-click → Open**, once.
 
 ## Release build
 
-1. Double-click **Build Second Hand Smoke.command**. It builds the app, then
+1. Double-click **Release Second Hand Smoke.command**. It builds the app, then
    finds the shared `release.command` in this folder or a parent folder and
    runs it to sign, notarize and staple the app. The shared script expects a
    Developer ID Application certificate and a `cnf-notary` keychain profile.
@@ -58,7 +59,7 @@ The first open still needs **right-click → Open**, once.
    hardened-runtime signatures and both Python entitlements on the bundled
    server, nested libraries, Swift executable and app. It also validates the
    app's notarization staple.
-3. Double-click **Make Second Hand Smoke DMG.command**. It packages the existing
+3. The same command then runs `macos/make_dmg.sh`. It packages the existing
    app in `dist/` and refuses a version mismatch, an ad-hoc signature or an
    invalid staple. It signs the DMG with the app's Developer ID identity by
    default, submits it for notarization, staples it and validates the staple.
@@ -90,7 +91,7 @@ that is plainly mounted shows nothing, check **System Settings → Privacy &
 Security → Files and Folders → Second Hand Smoke** before checking anything
 else.
 
-Running from Terminal via `start.command` inherits Terminal's permissions,
+Running from Terminal via `Run Second Hand Smoke.command` inherits Terminal's permissions,
 which is why this never came up before the app existed.
 
 ## ffmpeg
