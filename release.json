@@ -1,0 +1,53 @@
+{
+  "gyst": 1,
+  "name": "Second Hand Smoke",
+  "about": "Read by GYST's Releases page. See GYST's Technical Manual, 'Release manifests'.",
+  "versionFiles": [
+    {
+      "file": "VERSION",
+      "pattern": "{version}"
+    },
+    {
+      "file": "MANUAL.md",
+      "pattern": "Version {version} — read from"
+    }
+  ],
+  "notes": [
+    {
+      "file": "release-notes/RELEASE_NOTES_v{version}.md",
+      "say": "Publish needs release-notes/RELEASE_NOTES_v{version}.md"
+    }
+  ],
+  "release": {
+    "command": "Release Second Hand Smoke.command",
+    "output": "Releases/SecondHandSmoke-{version}.dmg"
+  },
+  "publish": {
+    "command": "Publish GitHub Release.command",
+    "github": "CnF-Sym/SecondHandSmoke",
+    "tag": "v{version}",
+    "asset": "SecondHandSmoke-{version}.dmg"
+  },
+  "sites": [
+    {
+      "domain": "cnfworks.com",
+      "labels": [
+        {
+          "file": "software.html",
+          "url": "/software",
+          "pattern": "\"name\":\"Second Hand Smoke\"{any}\"softwareVersion\":\"{version} Beta\""
+        },
+        {
+          "file": "software.html",
+          "url": "/software",
+          "pattern": "id=\"second-hand-smoke\"{block}<dt>Version</dt><dd>{version} Beta</dd>"
+        },
+        {
+          "file": "software.html",
+          "url": "/software",
+          "pattern": "SecondHandSmoke/releases/tag/v{version}\""
+        }
+      ]
+    }
+  ]
+}
