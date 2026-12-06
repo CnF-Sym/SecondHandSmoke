@@ -1,4 +1,14 @@
 #!/bin/zsh
+# Release Second Hand Smoke.command — the one command for a new build.
+#
+#   1. Builds the app (macos/build_macos_app.sh)
+#   2. Signs, notarizes and staples it with the shared release.command, then
+#      checks the final signatures (macos/verify_release_app.sh)
+#   3. Makes, signs, notarizes and staples the DMG (macos/make_dmg.sh)
+#
+# The finished DMG and its .sha256 land in Releases/SecondHandSmoke-<version>.dmg.
+# It never publishes. Run "Publish GitHub Release.command" when you're ready.
+# Scratch build output stays in dist/ and build/.
 CNF_SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"   # for the sign + notarize step at the end
 cd "${0:A:h}"
 ./macos/build_macos_app.sh; CNF_BUILD_STATUS=$?
@@ -35,7 +45,21 @@ else
   fi
 fi
 
+CNF_DMG_OK=0
+if [[ "$CNF_BUILD_STATUS" == 0 && "$CNF_RELEASE_OK" == 1 ]]; then
+  echo; echo "=== Making the DMG ==="
+  if /bin/bash ./macos/make_dmg.sh; then
+    CNF_DMG_OK=1
+    echo; echo "Done: $CNF_SCRIPT_DIR/Releases/SecondHandSmoke-$(tr -d '[:space:]' < VERSION).dmg"
+    echo "Next: Publish GitHub Release.command uploads it."
+  else
+    echo; echo "DMG FAILED (reason above). The signed app is in dist/, but there's nothing to publish yet."
+  fi
+elif [[ -n "${CNF_SKIP_RELEASE:-}" && "$CNF_BUILD_STATUS" == 0 ]]; then
+  echo; echo "Test build only: no DMG without Developer ID signing."
+fi
+
 echo ""
 echo "Press return to close this window."
 read
-[[ "$CNF_BUILD_STATUS" == 0 && ( -n "${CNF_SKIP_RELEASE:-}" || "$CNF_RELEASE_OK" == 1 ) ]]
+[[ "$CNF_BUILD_STATUS" == 0 && ( -n "${CNF_SKIP_RELEASE:-}" || "$CNF_DMG_OK" == 1 ) ]]

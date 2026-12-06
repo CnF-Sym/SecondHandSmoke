@@ -1,9 +1,9 @@
 #!/bin/zsh
 # Publish GitHub Release.command — puts the signed DMG up as a GitHub Release.
 #
-# Run it after Build Second Hand Smoke.command, Make Second Hand Smoke DMG.command
-# and push.command. It uploads only what Make DMG made: the notarized DMG and its
-# .sha256. Nothing is rebuilt.
+# Run it after Release Second Hand Smoke.command and push.command. It uploads only
+# what Release made in Releases/: the notarized DMG and its .sha256. Nothing is
+# rebuilt.
 #
 # Uses GitHub's own command-line tool (gh). Signing in to gh opens your browser
 # and shows a one-time code. There is no password or token to type, here or
@@ -20,17 +20,17 @@ stop() { echo ""; echo "${RED}$*${OFF}"; echo "Nothing was published."; finish 1
 
 VERSION="$(tr -d '[:space:]' < VERSION)"
 TAG="v$VERSION"
-DMG="dist/SecondHandSmoke-$VERSION.dmg"
+DMG="Releases/SecondHandSmoke-$VERSION.dmg"
 SUM="$DMG.sha256"
-NOTES="RELEASE_NOTES_v$VERSION.md"
+NOTES="release-notes/RELEASE_NOTES_v$VERSION.md"
 
 echo "${BOLD}=== Publish Second Hand Smoke $VERSION ===${OFF}"
 
 # 1. The files exist, the checksum matches, and Apple's staple is on the DMG.
-[ -f "$DMG" ] || stop "No $DMG. Run Make Second Hand Smoke DMG.command first."
-[ -f "$SUM" ] || stop "No $SUM. Run Make Second Hand Smoke DMG.command again."
+[ -f "$DMG" ] || stop "No $DMG. Run Release Second Hand Smoke.command first."
+[ -f "$SUM" ] || stop "No $SUM. Run Release Second Hand Smoke.command again."
 [ -f "$NOTES" ] || stop "No $NOTES. Write the release notes before publishing."
-(cd dist && shasum -a 256 -c "$(basename "$SUM")" >/dev/null 2>&1) \
+(cd Releases && shasum -a 256 -c "$(basename "$SUM")" >/dev/null 2>&1) \
   || stop "The DMG doesn't match its .sha256. Make the DMG again."
 xcrun stapler validate "$DMG" >/dev/null 2>&1 \
   || stop "The DMG isn't notarized and stapled. Make the DMG again."

@@ -1,11 +1,13 @@
 #!/bin/bash
-# Packages the existing signed app. Run the build command first.
+# Packages the existing signed app into Releases/. Run by
+# "Release Second Hand Smoke.command" after the app is signed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/dist/Second Hand Smoke.app"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
-DMG="$ROOT/dist/SecondHandSmoke-$VERSION.dmg"
+DMG="$ROOT/Releases/SecondHandSmoke-$VERSION.dmg"
+mkdir -p "$ROOT/Releases"
 
 # Read the version back out of the bundle that will actually ship.
 BUILT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \

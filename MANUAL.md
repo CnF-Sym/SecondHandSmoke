@@ -238,15 +238,25 @@ rest of the screen speaks:
 Copies and verification work without ffmpeg; metadata is simply marked
 unavailable and the later phases say so.
 
+### The project folder
+
+Double-click commands: **Run Second Hand Smoke** (from source), **Release Second
+Hand Smoke** (build, sign, notarize, DMG into `Releases/`), **Publish GitHub
+Release** (uploads the DMG in `Releases/` with the notes from `release-notes/`),
+and **push.command**. Build helpers live in `macos/`. Scratch build output goes
+in `dist/` and `build/`. `Releases/` and `_to_delete/` are git-ignored. Retired
+on Dec 6, 2026 and moved to `_to_delete/`: `Build Second Hand Smoke.command` and
+`Make Second Hand Smoke DMG.command` (now one Release command), `Hide Old Commit
+Emails.command` and its history backups, and `_BETA_FIXES_FOR_CHATGPT.md`.
+
 ### Two ways to run it
 
 **The application.** Open the DMG, drag Second Hand Smoke to Applications,
 double-click. Python, Flask, xxhash, NumPy and Pillow are all inside the bundle;
 nothing is installed on the machine and there is no first-launch build step.
-For a release, run **Build Second Hand Smoke.command** to build, sign,
-notarize and staple the app. Then run **Make Second Hand Smoke DMG.command**
-to package that app, sign and notarize the image, and write the checksum
-after stapling. The full setup is in [`macos/README.md`](macos/README.md).
+For a release, run **Release Second Hand Smoke.command**. It builds, signs,
+notarizes and staples the app, then packages it, signs and notarizes the image,
+and writes the checksum after stapling. The DMG lands in `Releases/`. The full setup is in [`macos/README.md`](macos/README.md).
 
 Use **Reveal Server Log in Finder** in the app menu when troubleshooting.
 The log is `Second Hand Smoke/Logs/server.log` under the resolved
@@ -269,10 +279,10 @@ macOS asks once, per application, before it will let the app read a removable
 volume. A denial does not produce an error — cards simply appear to be empty.
 That is the first thing to check when a mounted card reads as blank.
 
-**From source.** Double-click **`start.command`**, or from Terminal:
+**From source.** Double-click **`Run Second Hand Smoke.command`**, or from Terminal:
 
 ```bash
-./start.command
+"./Run Second Hand Smoke.command"
 ```
 
 On first launch it creates a private Python environment in `.venv` and installs
@@ -296,7 +306,7 @@ interface marks the affected phase unavailable.
 ## 5. Configuration
 
 All configuration is environment variables. Set them in your shell profile or
-before `start.command`.
+before `Run Second Hand Smoke.command`.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -1177,7 +1187,7 @@ report and the format gate are untouched.
 | `watch_parent(interval)` | Exits if the launching application disappears |
 | `main()` | Locks, starts the watchdog, prints the banner, serves |
 
-`start.command` runs `app.py` directly, which claims the same catalog lock
+`Run Second Hand Smoke.command` runs `app.py` directly, which claims the same catalog lock
 before initialization. The packaged server also starts the parent watchdog.
 
 ### `destinations.py` — attaching a drive to a day
@@ -1471,7 +1481,7 @@ warning. Twice from the same drive and that drive should leave the set.
 **Read metadata**. The tool re-detects without a restart.
 
 **"Waveform sync unavailable."**
-NumPy is not installed. Run `start.command` once while online, or
+NumPy is not installed. Run `Run Second Hand Smoke.command` once while online, or
 `.venv/bin/pip install 'numpy>=2,<3'`.
 
 **"Phase 6 unavailable."**

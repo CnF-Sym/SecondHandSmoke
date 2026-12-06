@@ -184,10 +184,10 @@ Server Log in Finder** in the app menu to find the file for support.
 
 ### Running from source instead
 
-Double-click `start.command`, or from Terminal:
+Double-click `Run Second Hand Smoke.command`, or from Terminal:
 
 ```bash
-./start.command
+"./Run Second Hand Smoke.command"
 ```
 
 On first launch it creates a private Python environment and installs the core
@@ -204,11 +204,11 @@ page — so a web page open in another tab cannot reach in and stop an offload.
 
 ### Building the app yourself
 
-Install the Xcode Command Line Tools, then double-click **Build Second Hand
-Smoke.command** to build, sign, notarize and staple the app. Once it succeeds,
-double-click **Make Second Hand Smoke DMG.command** to package the signed app.
-The DMG command signs, notarizes and staples the image before writing its
-checksum. See the signing setup in [`macos/README.md`](macos/README.md).
+Install the Xcode Command Line Tools, then double-click **Release Second Hand
+Smoke.command**. It builds, signs, notarizes and staples the app, then packages
+it into a DMG that is signed, notarized and stapled before its checksum is
+written. Both land in `Releases/`. **Publish GitHub Release.command** uploads
+them. See the signing setup in [`macos/README.md`](macos/README.md).
 
 ### Environment variables
 
@@ -499,7 +499,7 @@ logo removes this program's copy and nothing of yours.
 PDFs need `reportlab`, which is optional in the same way NumPy and Pillow are:
 without it the PDF buttons explain that they are unavailable and everything
 else — the offload, the verification, the HTML report, the format gate — is
-untouched. `start.command` installs it if it can. Inside the macOS application
+untouched. `Run Second Hand Smoke.command` installs it if it can. Inside the macOS application
 it is always present.
 
 ## Drive tools
@@ -830,9 +830,9 @@ out of scope.
 | `MANUAL.md` | Full operator and technical manual |
 | `index.html`, `app.js`, `app.css` | Offline web UI |
 | `requirements.txt` | Locked major versions for Python dependencies |
-| `start.command` | Double-clickable launcher, for running from source |
-| `Build Second Hand Smoke.command` | Double-clickable app build |
-| `Make Second Hand Smoke DMG.command` | Packages the signed app and signs, notarizes and staples the DMG |
+| `Run Second Hand Smoke.command` | Double-clickable launcher, for running from source |
+| `Release Second Hand Smoke.command` | Builds, signs and notarizes the app, then makes the notarized DMG in `Releases/` |
+| `Publish GitHub Release.command` | Uploads the DMG in `Releases/` as a GitHub release |
 | `push.command` | Double-clickable git commit and push |
 | `ROADMAP.md` | Where this is going, and what it will never do |
 | `assets/` | The wordmark and application icon |
