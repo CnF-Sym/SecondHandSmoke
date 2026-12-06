@@ -620,7 +620,7 @@ def proxies_next(day_id):
         summary = proxies.card_summary(row["id"])
         if not summary["total"] or summary["ready"] == summary["total"]:
             continue
-        if not reports.card_status(row["id"])["safe"]:
+        if not reports.originals_status(row["id"])["ok"]:
             continue
         if proxies.preflight(row["id"], rebuild=False):
             continue
@@ -694,12 +694,18 @@ def manifest(card_id):
     card = db.q1("SELECT * FROM cards WHERE id=?", (card_id,))
     if not card:
         return jsonify(error="Unknown card"), 404
-    gate = reports.card_status(card_id)
-    if not gate["safe"]:
-        return jsonify(error=f"Manifest blocked: {gate['reason']}"), 400
+    # Manifests describe copies that were verified; they don't clear a card.
+    # They need the originals check, and they skip any destination that isn't
+    # connected rather than writing onto the boot disk.
+    originals = reports.originals_status(card_id)
+    if not originals["ok"]:
+        return jsonify(error=f"Manifest blocked: {originals['reason']}"), 400
     dests = db.q("SELECT * FROM destinations WHERE day_id=?", (card["day_id"],))
     written, warnings = [], []
     for d in dests:
+        if not os.path.isdir(d["path"]):
+            warnings.append(f"{d['label']} is not connected; no manifest written there")
+            continue
         result = reports.write_manifests(card_id, d["id"])
         written += result["paths"]
         warnings += result["warnings"]

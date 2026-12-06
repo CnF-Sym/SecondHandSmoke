@@ -1320,6 +1320,59 @@ finally:
     os.rename(moved_root, sample_root)
 check("restoring the recorded destination path restores eligibility",
       reports.card_status(cam_id)["safe"])
+
+# A backup drive put away after wrap: formatting stays blocked, but the work
+# that only reads the primary copy (proxies, handoff, manifests) keeps going.
+backup_dest = db.q1(
+    """SELECT d.* FROM destinations d JOIN cards c ON c.day_id = d.day_id
+       WHERE c.id=? AND d.role != 'primary' ORDER BY d.id LIMIT 1""", (cam_id,))
+primary_copy = db.q1(
+    """SELECT c.* FROM copies c JOIN destinations d ON d.id = c.destination_id
+       WHERE c.file_id=? AND c.state='verified' AND d.role='primary' LIMIT 1""",
+    (sample_file["id"],))
+check("rig has a backup destination and a verified primary copy to test with",
+      backup_dest is not None and primary_copy is not None)
+shelved_root = backup_dest["path"] + "-on-the-shelf"
+os.rename(backup_dest["path"], shelved_root)
+try:
+    shelved_gate = reports.card_status(cam_id)
+    check("an unplugged backup drive still blocks formatting",
+          not shelved_gate["safe"], shelved_gate)
+    check("the gate says the card was verified earlier and names the drive",
+          shelved_gate.get("verified_earlier")
+          and backup_dest["label"] in shelved_gate.get("offline", []), shelved_gate)
+    label, stamp_safe, tone = reports.gate_stamp(shelved_gate)
+    check("the paperwork stamp is DO NOT FORMAT in amber, not the plain red",
+          label.startswith("DO NOT FORMAT") and not stamp_safe and tone == "warn",
+          (label, stamp_safe, tone))
+    check("originals still count as verified with the backup drive put away",
+          reports.originals_status(cam_id)["ok"], reports.originals_status(cam_id))
+    proxy_refusal = proxies.preflight(cam_id, rebuild=True) or ""
+    check("proxies are not blocked by the format gate when a backup is offline",
+          "verified originals" not in proxy_refusal, proxy_refusal)
+    check("no manifest is written for a destination that isn't connected",
+          reports.manifest_data(cam_id, backup_dest["id"]) is None
+          and not os.path.exists(backup_dest["path"]))
+
+    # Damage found on a connected drive still counts against the originals,
+    # even while another drive is offline.
+    with open(primary_copy["dest_path"], "rb") as fh:
+        original_bytes = fh.read()
+    try:
+        with open(primary_copy["dest_path"], "r+b") as fh:
+            fh.truncate(max(0, sample_file["size"] - 100))
+        damaged = reports.originals_status(cam_id)
+        check("a changed copy on a connected drive fails the originals check",
+              not damaged["ok"], damaged)
+        check("the format gate doesn't call that card verified earlier",
+              not reports.card_status(cam_id).get("verified_earlier"))
+    finally:
+        with open(primary_copy["dest_path"], "wb") as fh:
+            fh.write(original_bytes)
+finally:
+    os.rename(shelved_root, backup_dest["path"])
+check("reconnecting the backup drive clears the card again",
+      reports.card_status(cam_id)["safe"])
 with open(sample_copy["dest_path"], "r+b") as fh:
     fh.truncate(max(0, sample_file["size"] - 100))
 # The DB row still says 'verified' — nothing has re-read the drive yet. The

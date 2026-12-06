@@ -142,9 +142,11 @@ def preflight(card_id, rebuild=False):
 
     # Local import avoids a reports -> proxies cycle in the day report.
     import reports
-    gate = reports.card_status(card_id)
-    if not gate["safe"]:
-        return f"Proxies wait for verified originals: {gate['reason']}"
+    # Originals verified, not the format gate: proxies read only the primary
+    # copy, which is checked on disk below, and never destroy anything.
+    originals = reports.originals_status(card_id)
+    if not originals["ok"]:
+        return f"Proxies wait for verified originals: {originals['reason']}"
 
     primary = _primary(card_id)
     if not primary:

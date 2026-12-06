@@ -127,6 +127,33 @@ def card_status(card_id):
     return gate
 
 
+def originals_status(card_id):
+    """Were this card's originals verified onto enough separate drives?
+
+    This is NOT the format gate. It answers the question the downstream steps
+    (proxies, editorial handoff, manifests) actually need: was every file read
+    back and checksum-matched on MIN_VERIFIED_COPIES physical drives at some
+    point, with nothing since then found missing or changed on a drive that is
+    connected right now? A drive that has been unplugged since verification
+    still counts here, because those steps never destroy anything and each of
+    them checks the specific copy it reads before it reads it.
+
+    Formatting a card is the one irreversible act, so only card_status()
+    decides that, and it requires the copies to be reachable now.
+
+    Returns {"ok", "reason", "offline"}.
+    """
+    gate = _card_status(card_id)
+    if gate["safe"]:
+        return {"ok": True, "reason": gate["reason"], "offline": []}
+    if gate.get("originals_verified"):
+        return {"ok": True,
+                "reason": "Verified earlier on enough separate drives; "
+                          "some of those drives are not connected now",
+                "offline": gate.get("offline", [])}
+    return {"ok": False, "reason": gate["reason"], "offline": gate.get("offline", [])}
+
+
 def _card_status(card_id):
     """The verdict itself.
 
@@ -137,7 +164,8 @@ def _card_status(card_id):
     catalogued = db.q("SELECT * FROM files WHERE card_id=?", (card_id,))
     if not catalogued:
         return {"safe": False, "reason": "No files catalogued for this card",
-                "verified": 0, "total": 0, "short": [], "excluded": []}
+                "verified": 0, "total": 0, "short": [], "excluded": [],
+                "originals_verified": False, "offline": []}
 
     # Files a filter deliberately skipped. They are not failures and they are
     # not secrets: they are counted separately, listed by name, and they give
@@ -151,7 +179,8 @@ def _card_status(card_id):
         return {"safe": False,
                 "reason": f"Every file on this card ({len(excluded)}) was excluded "
                           f"by a filter. Nothing was copied.",
-                "verified": 0, "total": 0, "short": [], "excluded": excluded_names}
+                "verified": 0, "total": 0, "short": [], "excluded": excluded_names,
+                "originals_verified": False, "offline": []}
 
     card = db.q1("SELECT status FROM cards WHERE id=?", (card_id,))
     if card and card["status"] in ("offloading", "verifying", "failed", "cancelled"):
@@ -163,53 +192,77 @@ def _card_status(card_id):
         }[card["status"]]
         return {"safe": False, "reason": label,
                 "verified": 0, "total": len(files), "short": [],
-                "excluded": excluded_names}
+                "excluded": excluded_names,
+                "originals_verified": False, "offline": []}
 
     devices = _device_map(card_id)
     short = []
     fully_verified = 0
     live_issues = []
+    offline_drives = set()
     shared_drives = set()
+    # Historical count: verified copies, minus anything found missing or
+    # changed on a drive that is connected now. Copies on drives that are
+    # simply not connected still count here. Only originals_status() reads it.
+    originals_verified = True
     for f in files:
         rows = db.q(
             "SELECT destination_id, dest_path FROM copies WHERE file_id=? AND state='verified'",
             (f["id"],),
         )
         keys = set()
+        hist_keys = set()
         for row in rows:
             info = devices.get(row["destination_id"])
-            gap = _live_gap(f, row["dest_path"], info["root"] if info else None)
+            key = info["key"] if info else f"unidentified:{row['destination_id']}"
+            kind, gap = _live_gap(f, row["dest_path"], info["root"] if info else None)
+            if kind == "offline":
+                offline_drives.add(info["label"] if info else str(row["destination_id"]))
+                hist_keys.add(key)
             if gap:
                 live_issues.append(f"{f['rel_path']} on destination {row['destination_id']}: {gap}")
                 continue
-            key = info["key"] if info else f"unidentified:{row['destination_id']}"
             if key in keys:
                 shared_drives.add(info["label"] if info else str(row["destination_id"]))
             keys.add(key)
+            hist_keys.add(key)
+        if len(hist_keys) < MIN_VERIFIED_COPIES:
+            originals_verified = False
         n = len(keys)
         if n >= MIN_VERIFIED_COPIES:
             fully_verified += 1
         else:
             short.append({"rel_path": f["rel_path"], "verified_copies": n})
+    offline = sorted(offline_drives)
 
     zero_byte = [f["rel_path"] for f in files if f["size"] == 0]
     if zero_byte:
         return {"safe": False, "reason": f"{len(zero_byte)} zero-byte file(s) on card",
                 "verified": fully_verified, "total": len(files), "short": short[:50],
                 "zero_byte": zero_byte[:20], "live_issues": live_issues[:20],
-                "excluded": excluded_names}
+                "excluded": excluded_names,
+                "originals_verified": False, "offline": offline}
 
     if short:
         reason = f"{len(short)} file(s) below {MIN_VERIFIED_COPIES} verified copies"
         if shared_drives:
             reason += (f" — copies on {', '.join(sorted(shared_drives))} share a "
                        "physical drive and count once")
-        if live_issues:
-            reason += f" — {len(live_issues)} could not be confirmed at their recorded destinations"
+        verified_earlier = originals_verified and bool(offline)
+        if verified_earlier:
+            reason = ("Verified earlier on separate drives, but not every copy can be "
+                      f"checked now — reconnect {', '.join(offline)} to clear this card")
+        elif offline:
+            reason += f" — not connected now: {', '.join(offline)}"
+        other_issues = len(live_issues) - sum(1 for i in live_issues if i.endswith(_OFFLINE_MESSAGE))
+        if other_issues:
+            reason += f" — {other_issues} could not be confirmed at their recorded destinations"
         return {"safe": False, "reason": reason,
                 "verified": fully_verified, "total": len(files), "short": short[:50],
                 "shared_drives": sorted(shared_drives),
-                "live_issues": live_issues[:20], "excluded": excluded_names}
+                "live_issues": live_issues[:20], "excluded": excluded_names,
+                "originals_verified": originals_verified, "offline": offline,
+                "verified_earlier": verified_earlier}
 
     if excluded:
         # Everything that was meant to be copied is safe on two drives. What is
@@ -222,33 +275,47 @@ def _card_status(card_id):
                           f"deliberately not copied",
                 "verified": fully_verified, "total": len(files), "short": [],
                 "shared_drives": [], "live_issues": [],
-                "excluded": excluded_names, "excluded_count": len(excluded)}
+                "excluded": excluded_names, "excluded_count": len(excluded),
+                "originals_verified": True, "offline": offline}
 
     return {"safe": True,
             "reason": f"All {len(files)} files verified on {MIN_VERIFIED_COPIES}+ separate drives",
             "verified": fully_verified, "total": len(files), "short": [],
-            "shared_drives": [], "live_issues": [], "excluded": []}
+            "shared_drives": [], "live_issues": [], "excluded": [],
+            "originals_verified": True, "offline": offline}
+
+
+_OFFLINE_MESSAGE = "destination folder unavailable; reconnect the drive and check its path"
 
 
 def _live_gap(f, dest_path, dest_root=None):
     """Require a reachable verified copy at the recorded size for clearance.
 
-    Historical checksum records stay in the catalog. A missing destination
-    folder cannot tell us whether its drive was unplugged or its data removed.
+    Returns (kind, message); (None, None) when the copy checks out.
+
+    kind "offline": the destination folder isn't there. That can't tell us
+    whether the drive was unplugged or the folder was renamed or removed, so the
+    format gate refuses it. originals_status() still counts the historical
+    verification, because nothing downstream of it destroys media.
+
+    Any other kind ("unrecorded", "missing", "changed") is a copy that is
+    known bad or unknowable, and counts nowhere.
+
+    Historical checksum records stay in the catalog either way.
     """
     if not dest_path:
-        return "verified copy has no recorded path"
+        return "unrecorded", "verified copy has no recorded path"
     if not dest_root:
-        return "verified copy has no registered destination"
+        return "unrecorded", "verified copy has no registered destination"
     if not os.path.isdir(dest_root):
-        return "destination folder unavailable; reconnect the drive and check its path"
+        return "offline", _OFFLINE_MESSAGE
     try:
         size = os.path.getsize(dest_path)
     except OSError:
-        return "missing from a connected drive"
+        return "missing", "missing from a connected drive"
     if size != f["size"]:
-        return f"size changed on disk ({size} vs {f['size']} verified)"
-    return None
+        return "changed", f"size changed on disk ({size} vs {f['size']} verified)"
+    return None, None
 
 
 # --------------------------------------------------------------------------
@@ -294,6 +361,10 @@ def manifest_data(card_id, destination_id):
     if len(algos) > 1:
         return None
 
+    # An unplugged drive's mount point must never be recreated on the boot
+    # disk by os.makedirs below.
+    if not os.path.isdir(dest["path"]):
+        return None
     root = os.path.join(dest["path"], day["project"], day["name"])
     entries = []
     for r in rows:
@@ -594,6 +665,12 @@ def gate_stamp(gate):
     stops being true the moment a filter skips something.
     """
     if not gate.get("safe"):
+        if gate.get("verified_earlier"):
+            # Still a hard no for formatting. The amber tone and words tell a
+            # report reader next week that the card was cleared at the time and
+            # a drive has since been put away, which is normal after wrap.
+            return ("DO NOT FORMAT — verified earlier, drive not connected now",
+                    False, "warn")
         return ("DO NOT FORMAT", False, "bad")
     if gate.get("with_exclusions"):
         skipped = gate.get("excluded_count") or len(gate.get("excluded") or [])
