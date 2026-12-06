@@ -205,7 +205,7 @@ def _card_status(card_id):
             reason += (f" — copies on {', '.join(sorted(shared_drives))} share a "
                        "physical drive and count once")
         if live_issues:
-            reason += f" — {len(live_issues)} changed on a connected drive since verification"
+            reason += f" — {len(live_issues)} could not be confirmed at their recorded destinations"
         return {"safe": False, "reason": reason,
                 "verified": fully_verified, "total": len(files), "short": short[:50],
                 "shared_drives": sorted(shared_drives),
@@ -231,27 +231,17 @@ def _card_status(card_id):
 
 
 def _live_gap(f, dest_path, dest_root=None):
-    """Cheap on-disk check for a destination that is currently reachable:
-    does the file that made this copy 'verified' still exist at the size it
-    was verified at? This is a stat, not a re-hash — 'Re-read drives' is
-    still the only way to catch silent bit rot — but it closes the much more
-    common gap where a drive is unplugged, a file gets deleted, or a copy is
-    truncated after verification while the database row still says green.
-    A destination that isn't currently reachable at all (pulled after wrap,
-    which is normal) is not penalized here; its earlier verification still
-    counts.
+    """Require a reachable verified copy at the recorded size for clearance.
 
-    Connectivity is decided from ``dest_root`` — the destination folder the
-    operator chose — and never from the file's own parent directory. Deleting
-    a whole roll folder removes that parent too, and reading its absence as
-    "the drive is gone" would leave the gate green on media that no longer
-    exists.
+    Historical checksum records stay in the catalog. A missing destination
+    folder cannot tell us whether its drive was unplugged or its data removed.
     """
     if not dest_path:
-        return None
-    root = dest_root or os.path.dirname(dest_path)
-    if not os.path.isdir(root):
-        return None  # drive genuinely not connected; earlier verification stands
+        return "verified copy has no recorded path"
+    if not dest_root:
+        return "verified copy has no registered destination"
+    if not os.path.isdir(dest_root):
+        return "destination folder unavailable; reconnect the drive and check its path"
     try:
         size = os.path.getsize(dest_path)
     except OSError:
