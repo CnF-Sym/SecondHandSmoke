@@ -3,7 +3,7 @@
 
 *A CnF Works Project*
 
-Version 0.4.2 — read from the `VERSION` file at the repository root.
+Version 0.4.3 — read from the `VERSION` file at the repository root.
 `version.py` and the macOS build scripts both read that one file, so the
 number in the manual, in the app's Info.plist and in every MHL `<tool>`
 field cannot drift apart.
