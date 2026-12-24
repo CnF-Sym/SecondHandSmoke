@@ -47,6 +47,16 @@
           "file": "software.html",
           "url": "/software",
           "pattern": "SecondHandSmoke/releases/tag/v{version}\""
+        },
+        {
+          "file": "software/second-hand-smoke.html",
+          "url": "/software/second-hand-smoke",
+          "pattern": "<dt>Version</dt><dd>{version} Beta</dd>"
+        },
+        {
+          "file": "software/second-hand-smoke.html",
+          "url": "/software/second-hand-smoke",
+          "pattern": "SecondHandSmoke/releases/tag/v{version}\""
         }
       ]
     }
